@@ -1,0 +1,141 @@
+﻿<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title>Môj Kalendár Úloh</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f4f4f9;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input, button {
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        button {
+            cursor: pointer;
+            background-color: #28a745;
+            color: white;
+            border: none;
+        }
+
+            button:hover {
+                background-color: #218838;
+            }
+
+        .task-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+            .task-item:last-child {
+                border-bottom: none;
+            }
+
+        .delete-btn {
+            background-color: #dc3545;
+            font-size: 0.8em;
+        }
+
+            .delete-btn:hover {
+                background-color: #c82333;
+            }
+
+        .date-text {
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Môj Kalendár</h2>
+
+        <div class="input-group">
+            <input type="text" id="desc" placeholder="Popis úlohy...">
+            <input type="datetime-local" id="date">
+            <button onclick="addTask()">Pridať úlohu</button>
+        </div>
+
+        <ul id="taskList" class="task-list"></ul>
+    </div>
+
+    <script>
+        const apiUrl = 'http://localhost:7232/api/calendar';
+
+    async function fetchTasks() {
+        const response = await fetch(apiUrl);
+        const tasks = await response.json();
+        const list = document.getElementById('taskList');
+        list.innerHTML = '';
+
+        tasks.forEach(task => {
+            const date = new Date(task.dueDate).toLocaleString('sk-SK');
+            list.innerHTML += `
+                <li class="task-item">
+                    <div>
+                        <strong>${task.description}</strong><br>
+                        <span class="date-text">${date}</span>
+                    </div>
+                    <button class="delete-btn" onclick="deleteTask(${task.id})">Zmazať</button>
+                </li>
+            `;
+        });
+    }
+
+    async function addTask() {
+        const description = document.getElementById('desc').value;
+        const dueDate = document.getElementById('date').value;
+
+        if (!description || !dueDate) return alert('Vyplň všetky polia!');
+
+        await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description, dueDate })
+        });
+
+        document.getElementById('desc').value = '';
+        document.getElementById('date').value = '';
+        fetchTasks();
+    }
+
+    async function deleteTask(id) {
+        await fetch(`${apiUrl}/${id}`, { method: 'DELETE' });
+        fetchTasks();
+    }
+
+    fetchTasks();
+    </script>
+
+</body>
+</html>
